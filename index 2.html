@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custom Sticker Order</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #000; background: #fff; }
+    
+    .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+    .modal.show { display: flex; align-items: center; justify-content: center; }
+    .modal-content { background: #fff; border-radius: 12px; padding: 2rem; text-align: center; max-width: 400px; border: 2px solid #FFD1D7; }
+    .modal-content h2 { font-size: 24px; color: #000; margin-bottom: 1rem; }
+    .modal-content p { font-size: 16px; color: #000; margin-bottom: 1.5rem; line-height: 1.6; }
+    .modal-content .total { font-size: 28px; font-weight: 600; color: #000; margin: 1.5rem 0; }
+    .modal-content .venmo { font-size: 18px; color: #000; margin-bottom: 2rem; }
+    .modal-content button { background: #FFD1D7; border: 0.5px solid #FFD1D7; color: #000; padding: 12px 24px; font-size: 14px; font-weight: 500; border-radius: 8px; cursor: pointer; width: 100%; }
+    .modal-content button:hover { background: #ffb3c1; }
+    
+    .container { max-width: 600px; margin: 0 auto; padding: 2rem 1.25rem; }
+    .card { background: #fff; border: 0.5px solid #FFD1D7; border-radius: 12px; padding: 1.5rem; }
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #000; }
+    input[type="text"], input[type="email"], input[type="tel"], input[type="number"], textarea, select { 
+      width: 100%; padding: 10px 12px; border: 0.5px solid #FFD1D7; border-radius: 8px; font-size: 14px; 
+      background: #fff; color: #000; font-family: inherit; 
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #FFD1D7; box-shadow: 0 0 0 2px rgba(255, 209, 215, 0.2); }
+    
+    .address-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .address-grid.full { grid-template-columns: 1fr; }
+    
+    .delivery-options { display: grid; gap: 12px; margin-top: 12px; }
+    .delivery-option { padding: 12px; border: 0.5px solid #FFD1D7; border-radius: 8px; background: #fff; }
+    .delivery-option input { margin-right: 8px; cursor: pointer; accent-color: #FFD1D7; }
+    .delivery-option label { display: inline; font-weight: normal; color: #000; cursor: pointer; }
+    
+    .image-upload { border: 2px dashed #FFD1D7; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; background: #FFD1D7; }
+    .image-upload.has-image { border: 0.5px solid #FFD1D7; padding: 0; background: #fff; }
+    .image-preview { width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; display: none; }
+    .upload-input { display: none; }
+    
+    .size-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .size-option { padding: 12px; border: 0.5px solid #FFD1D7; border-radius: 8px; cursor: pointer; background: #fff; display: block; }
+    .size-option:hover { background: #FFD1D7; }
+    .size-option.selected { border: 2px solid #FFD1D7; background: #FFD1D7; }
+    .size-option input { margin: 0; cursor: pointer; }
+    .size-label { font-size: 16px; font-weight: 500; color: #000; }
+    .size-price { font-size: 13px; color: #000; }
+    
+    .quantity-group { display: flex; gap: 12px; align-items: center; }
+    .qty-input { width: 80px; }
+    
+    .add-btn { background: #FFD1D7; border: 0.5px solid #FFD1D7; color: #000; padding: 12px; font-size: 14px; font-weight: 500; border-radius: 8px; cursor: pointer; width: 100%; margin-bottom: 1.5rem; }
+    .add-btn:hover { background: #ffb3c1; }
+    
+    .pricing-summary { background: #FFD1D7; border-radius: 8px; padding: 1rem; margin: 1.5rem 0; }
+    .price-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; color: #000; }
+    .price-row:last-child { border-top: 0.5px solid #FFD1D7; padding-top: 8px; margin-top: 8px; font-weight: 500; font-size: 16px; }
+    
+    .payment-info { background: #FFD1D7; border: 0.5px solid #FFD1D7; border-radius: 8px; padding: 1rem; margin: 1.5rem 0; }
+    .payment-info p { font-size: 14px; color: #000; margin: 0 0 8px; }
+    
+    .disclaimer { background: #FFD1D7; border: 0.5px solid #FFD1D7; border-radius: 8px; padding: 12px; margin: 1.5rem 0; font-size: 13px; color: #000; display: none; }
+    
+    .submit-btn { background: #FFD1D7; border: 0.5px solid #FFD1D7; color: #000; padding: 12px; font-size: 14px; font-weight: 500; border-radius: 8px; cursor: pointer; width: 100%; }
+    .submit-btn:hover { background: #ffb3c1; }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .success-message { background: #FFD1D7; border: 0.5px solid #FFD1D7; border-radius: 8px; padding: 1rem; color: #000; font-size: 14px; margin-top: 1rem; display: none; }
+    
+    h2 { font-size: 20px; font-weight: 500; margin-bottom: 1rem; color: #000; }
+    .hidden { display: none; }
+    .error { color: #d32f2f; font-size: 13px; margin-top: 4px; }
+  </style>
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2>Custom Sticker Order</h2>
+      
+      <form id="orderForm" action="https://formspree.io/f/mnjgkrqg" method="POST">
+        <div class="form-group">
+          <label for="name">Name *</label>
+          <input type="text" id="name" required placeholder="Your full name">
+        </div>
+        
+        <div class="form-group">
+          <label for="email">Email *</label>
+          <input type="email" id="email" required placeholder="your@email.com">
+        </div>
+        
+        <div class="form-group">
+          <label for="phone">Phone number *</label>
+          <input type="tel" id="phone" required placeholder="(555) 555-5555">
+        </div>
+        
+        <div class="form-group">
+          <label style="margin-bottom: 12px; display: block;">Delivery method *</label>
+          <div class="delivery-options">
+            <div class="delivery-option">
+              <input type="radio" id="ship" name="delivery" value="ship" required>
+              <label for="ship">Ship to address</label>
+            </div>
+            <div class="delivery-option">
+              <input type="radio" id="pickup" name="delivery" value="pickup">
+              <label for="pickup">Hand delivery at Drew University</label>
+            </div>
+          </div>
+        </div>
+        
+        <div id="shippingSection" class="hidden">
+          <div class="form-group">
+            <label style="display: block; margin-bottom: 12px;">Shipping address *</label>
+            <div class="address-grid full">
+              <input type="text" id="street" placeholder="Street address">
+            </div>
+            <div class="address-grid">
+              <input type="text" id="city" placeholder="City">
+              <input type="text" id="state" placeholder="State">
+            </div>
+            <div class="address-grid">
+              <input type="text" id="zip" placeholder="ZIP code">
+            </div>
+          </div>
+        </div>
+        
+        <div id="pickupSection" class="hidden">
+          <div class="form-group">
+            <label for="meetingSpot">Where on campus to meet? *</label>
+            <input type="text" id="meetingSpot" placeholder="e.g., Student Center, Library, etc.">
+            <div style="font-size: 13px; color: #000; margin-top: 8px;">I will be in contact once stickers are done.</div>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Upload your image *</label>
+          <div class="image-upload" id="imageUpload">
+            <div id="uploadPrompt">
+              <div style="font-size: 14px; color: #000;">Click to upload or drag and drop</div>
+              <div style="font-size: 12px; color: #000; margin-top: 4px;">PNG, JPG, or GIF</div>
+            </div>
+            <img id="preview" class="image-preview">
+          </div>
+          <div id="imageError" class="error hidden">Please upload a valid image</div>
+        </div>
+        
+        <input type="file" id="imageInput" class="upload-input" accept="image/*">
+        
+        <div class="form-group">
+          <label>Select sticker size *</label>
+          <div class="size-options">
+            <label class="size-option">
+              <input type="radio" name="size" value="1">
+              <div class="size-label">1"</div>
+              <div class="size-price">$1.00 each</div>
+            </label>
+            <label class="size-option">
+              <input type="radio" name="size" value="2">
+              <div class="size-label">2"</div>
+              <div class="size-price">$1.50 each</div>
+            </label>
+            <label class="size-option">
+              <input type="radio" name="size" value="3">
+              <div class="size-label">3"</div>
+              <div class="size-price">$2.00 each</div>
+            </label>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="quantity">Quantity *</label>
+          <div class="quantity-group">
+            <input type="number" id="quantity" min="1" max="100" value="1" class="qty-input">
+            <span style="font-size: 14px; color: #000;">stickers</span>
+          </div>
+        </div>
+        
+        <button type="button" class="add-btn" onclick="addToCart()">Add to Order</button>
+        
+        <div id="cartItems" style="background: #FFD1D7; border-radius: 8px; padding: 1rem; margin: 1.5rem 0; display: none;">
+          <h3 style="font-size: 16px; margin-bottom: 0.75rem; color: #000;">Your Items:</h3>
+          <div id="cartList" style="font-size: 14px; color: #000; line-height: 1.8;"></div>
+        </div>
+        
+        <div class="pricing-summary">
+          <div class="price-row">
+            <span>Sticker cost:</span>
+            <span id="stickerCost">$0.00</span>
+          </div>
+          <div class="price-row" id="shippingRow" style="display: none;">
+            <span>Shipping:</span>
+            <span id="shippingCost">$0.00</span>
+          </div>
+          <div class="price-row">
+            <span>Total due:</span>
+            <span id="totalCost">$0.00</span>
+          </div>
+        </div>
+        
+        <div class="payment-info">
+          <p><strong>Payment method:</strong> Venmo</p>
+          <p id="paymentDetails">Send <strong>$0.00</strong> to <strong>@hollyfischer15</strong></p>
+        </div>
+        
+        <div class="form-group" style="display: flex; align-items: flex-start; gap: 12px;">
+          <input type="checkbox" id="venmoAgreement" required style="margin-top: 4px; cursor: pointer; accent-color: #FFD1D7;">
+          <label for="venmoAgreement" style="margin: 0; font-weight: normal; cursor: pointer;">I understand and will pay by Venmo *</label>
+        </div>
+        
+        <button type="submit" class="submit-btn">Submit Order</button>
+        <div class="success-message" id="successMessage">
+          ✓ Order submitted! Check your email for confirmation details.
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="successModal" class="modal">
+    <div class="modal-content">
+      <h2>Thank you for your purchase!</h2>
+      <p>Your order has been received. I'll be in contact soon to confirm details.</p>
+      <div class="total" id="modalTotal">$0.00</div>
+      <div class="venmo">Send to <strong>@hollyfischer15</strong> on Venmo</div>
+      <button onclick="closeModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    let orderItems = [];
+    const prices = { 1: 1.00, 2: 1.50, 3: 2.00 };
+    
+    function closeModal() {
+      document.getElementById('successModal').classList.remove('show');
+    }
+    
+    function showSuccessModal(total) {
+      document.getElementById('modalTotal').textContent = '$' + total.toFixed(2);
+      document.getElementById('successModal').classList.add('show');
+    }
+    
+    const imageUpload = document.getElementById('imageUpload');
+    const imageInput = document.getElementById('imageInput');
+    const preview = document.getElementById('preview');
+    const uploadPrompt = document.getElementById('uploadPrompt');
+    const deliveryRadios = document.querySelectorAll('input[name="delivery"]');
+    const sizeRadios = document.querySelectorAll('input[name="size"]');
+    const quantityInput = document.getElementById('quantity');
+    const form = document.getElementById('orderForm');
+    const disclaimerBox = document.getElementById('disclaimerBox');
+    
+    imageUpload.addEventListener('click', () => imageInput.click());
+    
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          preview.src = event.target.result;
+          preview.style.display = 'block';
+          uploadPrompt.style.display = 'none';
+          imageUpload.classList.add('has-image');
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+    
+    imageUpload.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      imageUpload.style.background = '#ffc0cb';
+    });
+    
+    imageUpload.addEventListener('dragleave', () => {
+      imageUpload.style.background = '#FFD1D7';
+    });
+    
+    imageUpload.addEventListener('drop', (e) => {
+      e.preventDefault();
+      imageInput.files = e.dataTransfer.files;
+      imageInput.dispatchEvent(new Event('change'));
+    });
+    
+    deliveryRadios.forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        const shippingSection = document.getElementById('shippingSection');
+        const pickupSection = document.getElementById('pickupSection');
+        
+        if (e.target.value === 'ship') {
+          shippingSection.classList.remove('hidden');
+          pickupSection.classList.add('hidden');
+        } else {
+          shippingSection.classList.add('hidden');
+          pickupSection.classList.remove('hidden');
+        }
+        updateTotal();
+      });
+    });
+    
+    sizeRadios.forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        document.querySelectorAll('.size-option').forEach(opt => opt.classList.remove('selected'));
+        e.target.parentElement.classList.add('selected');
+      });
+    });
+    
+    function addToCart() {
+      const size = document.querySelector('input[name="size"]:checked');
+      const quantity = parseInt(quantityInput.value);
+      const hasImage = imageInput.files && imageInput.files[0];
+      
+      if (!size) {
+        alert('Please select a sticker size');
+        return;
+      }
+      
+      if (!quantity || quantity < 1) {
+        alert('Please enter a valid quantity');
+        return;
+      }
+      
+      if (!hasImage) {
+        alert('Please upload an image');
+        return;
+      }
+      
+      const sizeVal = parseInt(size.value);
+      const cost = prices[sizeVal] * quantity;
+      
+      orderItems.push({
+        size: sizeVal,
+        quantity: quantity,
+        cost: cost
+      });
+      
+      alert(`Added ${quantity} sticker${quantity > 1 ? 's' : ''} (${sizeVal}") to order!`);
+      
+      document.querySelectorAll('input[name="size"]').forEach(r => r.checked = false);
+      document.querySelectorAll('.size-option').forEach(opt => opt.classList.remove('selected'));
+      quantityInput.value = 1;
+      preview.style.display = 'none';
+      uploadPrompt.style.display = 'block';
+      imageUpload.classList.remove('has-image');
+      imageInput.value = '';
+      
+      updateCartDisplay();
+      updateTotal();
+    }
+    
+    function updateCartDisplay() {
+      const cartItemsBox = document.getElementById('cartItems');
+      const cartList = document.getElementById('cartList');
+      
+      if (orderItems.length === 0) {
+        cartItemsBox.style.display = 'none';
+        cartList.innerHTML = '';
+        return;
+      }
+      
+      cartItemsBox.style.display = 'block';
+      cartList.innerHTML = orderItems.map((item, index) => {
+        return `<div style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 0.5px solid rgba(0,0,0,0.1);">
+          <strong>${item.quantity} sticker${item.quantity > 1 ? 's' : ''}</strong> - ${item.size}" size @ $${prices[item.size].toFixed(2)} each = <strong>$${item.cost.toFixed(2)}</strong>
+        </div>`;
+      }).join('');
+    }
+    
+    function updateTotal() {
+      let subtotal = 0;
+      orderItems.forEach(item => {
+        subtotal += item.cost;
+      });
+      
+      let shipping = 0;
+      const delivery = document.querySelector('input[name="delivery"]:checked');
+      
+      if (delivery && delivery.value === 'ship') {
+        const totalQty = orderItems.reduce((sum, item) => sum + item.quantity, 0);
+        shipping = 1.00;
+        if (totalQty > 5) {
+          const extra = totalQty - 5;
+          shipping += Math.ceil(extra / 3) * 0.50;
+        }
+        document.getElementById('shippingRow').style.display = 'flex';
+      } else {
+        document.getElementById('shippingRow').style.display = 'none';
+      }
+      
+      const total = subtotal + shipping;
+      
+      document.getElementById('stickerCost').textContent = '$' + subtotal.toFixed(2);
+      document.getElementById('shippingCost').textContent = '$' + shipping.toFixed(2);
+      document.getElementById('totalCost').textContent = '$' + total.toFixed(2);
+      document.getElementById('paymentDetails').innerHTML = `Send <strong>$${total.toFixed(2)}</strong> to <strong>@hollyfischer15</strong>`;
+    }
+    
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      if (orderItems.length === 0) {
+        alert('Please add at least one sticker to your order');
+        return;
+      }
+      
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const phone = document.getElementById('phone').value;
+      const delivery = document.querySelector('input[name="delivery"]:checked');
+      
+      if (!name || !email || !phone || !delivery) {
+        alert('Please fill in all required fields');
+        return;
+      }
+      
+      const deliveryValue = delivery.value;
+      
+      if (deliveryValue === 'ship') {
+        const street = document.getElementById('street').value;
+        const city = document.getElementById('city').value;
+        const state = document.getElementById('state').value;
+        const zip = document.getElementById('zip').value;
+        if (!street || !city || !state || !zip) {
+          alert('Please fill in all address fields');
+          return;
+        }
+      } else {
+        const meetingSpot = document.getElementById('meetingSpot').value;
+        if (!meetingSpot) {
+          alert('Please enter where to meet on campus');
+          return;
+        }
+      }
+      
+      // Build order details
+      let orderDetails = 'ORDER DETAILS:\n\n';
+      orderDetails += `Name: ${name}\n`;
+      orderDetails += `Email: ${email}\n`;
+      orderDetails += `Phone: ${phone}\n`;
+      orderDetails += `Delivery Method: ${deliveryValue === 'ship' ? 'Ship to Address' : 'Hand Delivery at Drew University'}\n\n`;
+      
+      if (deliveryValue === 'ship') {
+        const street = document.getElementById('street').value;
+        const city = document.getElementById('city').value;
+        const state = document.getElementById('state').value;
+        const zip = document.getElementById('zip').value;
+        orderDetails += `Address: ${street}, ${city}, ${state} ${zip}\n\n`;
+      } else {
+        const meetingSpot = document.getElementById('meetingSpot').value;
+        orderDetails += `Meeting Location: ${meetingSpot}\n\n`;
+      }
+      
+      orderDetails += 'ITEMS:\n';
+      orderItems.forEach((item, index) => {
+        orderDetails += `${index + 1}. ${item.quantity} sticker${item.quantity > 1 ? 's' : ''} - ${item.size}" size - $${item.cost.toFixed(2)}\n`;
+      });
+      
+      let total = 0;
+      let shipping = 0;
+      orderItems.forEach(item => {
+        total += item.cost;
+      });
+      
+      if (deliveryValue === 'ship') {
+        const totalQty = orderItems.reduce((sum, item) => sum + item.quantity, 0);
+        shipping = 1.00;
+        if (totalQty > 5) {
+          const extra = totalQty - 5;
+          shipping += Math.ceil(extra / 3) * 0.50;
+        }
+      }
+      
+      orderDetails += `\nSubtotal: $${total.toFixed(2)}\n`;
+      if (shipping > 0) {
+        orderDetails += `Shipping: $${shipping.toFixed(2)}\n`;
+      }
+      orderDetails += `Total: $${(total + shipping).toFixed(2)}\n\n`;
+      orderDetails += `Payment: Send $${(total + shipping).toFixed(2)} to @hollyfischer15 on Venmo`;
+      
+      const grandTotal = total + shipping;
+      
+      // Add hidden fields for Formspree
+      const orderField = document.createElement('input');
+      orderField.type = 'hidden';
+      orderField.name = 'message';
+      orderField.value = orderDetails;
+      form.appendChild(orderField);
+      
+      const emailField = document.createElement('input');
+      emailField.type = 'hidden';
+      emailField.name = 'email';
+      emailField.value = email;
+      form.appendChild(emailField);
+      
+      // Show success modal with total
+      showSuccessModal(grandTotal);
+      
+      // Submit form in background
+      setTimeout(() => {
+        form.submit();
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
